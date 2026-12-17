@@ -100,6 +100,9 @@
         html.dark body .bg-white, html.dark body .dark\:bg-slate-900 { background-color: #141b3d; }
         html.dark body .dark\:bg-slate-950, html.dark body .dark\:bg-slate-950\/70 { background-color: #0f1535; }
 
+        /* Periodo selezionato */
+        html body #period-switch button[aria-pressed="true"] { background: #2447d8; color: #fff; }
+
         /* Schede materia */
         html body #subjects-container > div { border-radius: 20px; border-width: 1px; box-shadow: 0 10px 28px -22px rgba(24,33,77,.55); }
         html body .voto-cerchiato {
@@ -194,6 +197,13 @@
                 </button>
             </div>
         </header>
+
+        <!-- Scelta del periodo -->
+        <div id="period-switch" role="group" aria-label="Periodo" class="grid grid-cols-3 gap-1 mb-4 p-1 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <button type="button" data-period="trimestre" aria-pressed="false" class="px-2 py-2 rounded-xl text-sm font-semibold">Primo trimestre<span class="block text-[11px] font-medium opacity-75">Set – Dic</span></button>
+            <button type="button" data-period="pentamestre" aria-pressed="false" class="px-2 py-2 rounded-xl text-sm font-semibold">Secondo pentamestre<span class="block text-[11px] font-medium opacity-75">Gen – Giu</span></button>
+            <button type="button" data-period="anno" aria-pressed="true" class="px-2 py-2 rounded-xl text-sm font-semibold">Anno intero<span class="block text-[11px] font-medium opacity-75">Tutti i voti</span></button>
+        </div>
 
         <!-- Dashboard Statistiche Generali -->
         <section class="riepilogo grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-8">
@@ -439,6 +449,16 @@
         const CLOUD_POLL_MS = 12000;
         const COOKIE_DAYS = 365;
 
+        // Valore di "+" e "-" (es. 6+ = 6.15, 6- = 5.85)
+        const SEGNO = 0.15;
+        const PERIOD_STORAGE_KEY = 'libretto_scolastico_periodo_v1';
+        const PERIODS = {
+            trimestre: { label: 'nel primo trimestre', months: [9, 10, 11, 12] },
+            pentamestre: { label: 'nel secondo pentamestre', months: [1, 2, 3, 4, 5, 6] },
+            anno: { label: 'nell\'anno intero', months: null }
+        };
+        let currentPeriod = 'anno';
+
         const DEFAULT_SUBJECTS = [
             { id: 'sub-1', name: 'Italiano', target: 6.0, grades: [] },
             { id: 'sub-2', name: 'Matematica', target: 6.0, grades: [] },
@@ -466,33 +486,33 @@
 
         const GRADE_OPTIONS = [
             { label: '10', value: '10' },
-            { label: '10- (9.75)', value: '10-' },
+            { label: '10- (9.85)', value: '10-' },
             { label: '9.5', value: '9.5' },
-            { label: '9+ (9.25)', value: '9+' },
+            { label: '9+ (9.15)', value: '9+' },
             { label: '9', value: '9' },
-            { label: '9- (8.75)', value: '9-' },
+            { label: '9- (8.85)', value: '9-' },
             { label: '8.5', value: '8.5' },
-            { label: '8+ (8.25)', value: '8+' },
+            { label: '8+ (8.15)', value: '8+' },
             { label: '8', value: '8' },
-            { label: '8- (7.75)', value: '8-' },
+            { label: '8- (7.85)', value: '8-' },
             { label: '7.5', value: '7.5' },
-            { label: '7+ (7.25)', value: '7+' },
+            { label: '7+ (7.15)', value: '7+' },
             { label: '7', value: '7' },
-            { label: '7- (6.75)', value: '7-' },
+            { label: '7- (6.85)', value: '7-' },
             { label: '6.5', value: '6.5' },
-            { label: '6+ (6.25)', value: '6+' },
+            { label: '6+ (6.15)', value: '6+' },
             { label: '6', value: '6' },
-            { label: '6- (5.75)', value: '6-' },
+            { label: '6- (5.85)', value: '6-' },
             { label: '5.5', value: '5.5' },
-            { label: '5+ (5.25)', value: '5+' },
+            { label: '5+ (5.15)', value: '5+' },
             { label: '5', value: '5' },
-            { label: '5- (4.75)', value: '5-' },
+            { label: '5- (4.85)', value: '5-' },
             { label: '4.5', value: '4.5' },
-            { label: '4+ (4.25)', value: '4+' },
+            { label: '4+ (4.15)', value: '4+' },
             { label: '4', value: '4' },
-            { label: '4- (3.75)', value: '4-' },
+            { label: '4- (3.85)', value: '4-' },
             { label: '3.5', value: '3.5' },
-            { label: '3+ (3.25)', value: '3+' },
+            { label: '3+ (3.15)', value: '3+' },
             { label: '3', value: '3' },
             { label: '2.5', value: '2.5' },
             { label: '2', value: '2' },
@@ -545,6 +565,11 @@
                 state.darkMode = true;
             }
             loadState();
+            try {
+                const saved = localStorage.getItem(PERIOD_STORAGE_KEY);
+                if (PERIODS[saved]) currentPeriod = saved;
+            } catch (e) {}
+            updatePeriodButtons();
             lastSavedSignature = getDataSignature();
             ensureSyncCode();
             populateQuickGradeOptions();
@@ -722,6 +747,14 @@
             return `${monthDay > today.slice(5) ? year - 1 : year}-${monthDay}`;
         }
 
+        // I voti "+" e "-" salvati col vecchio valore (0.25) passano a quello nuovo
+        function upgradeSignValue(value, display) {
+            const decimal = value % 1;
+            if (decimal === 0.25 && !display.endsWith('-')) return Math.floor(value) + SEGNO;
+            if (decimal === 0.75 && !display.endsWith('+')) return Math.ceil(value) - SEGNO;
+            return value;
+        }
+
         // Porta qualsiasi dato (cookie, cloud, backup) nel formato compatto controllato
         function normalizeSubjects(list) {
             return list.filter(Array.isArray).map(item => {
@@ -730,7 +763,7 @@
                 const grades = (Array.isArray(item[3]) ? item[3] : [])
                     .filter(g => Array.isArray(g) && Number(g[0]) >= 1 && Number(g[0]) <= 10)
                     .map(g => [
-                        Number(g[0]),
+                        upgradeSignValue(Number(g[0]), String(g[2] || '')),
                         g[1] === 'O' ? 'O' : 'S',
                         String(g[2] || formatGradeBadge(Number(g[0]), name)),
                         normalizeDate(g[3])
@@ -811,6 +844,7 @@
         function loadSyncMeta() {
             try {
                 syncMeta = JSON.parse(localStorage.getItem(SYNC_META_STORAGE_KEY));
+                if (syncMeta && syncMeta.base) syncMeta.base = normalizeSubjects(syncMeta.base);
             } catch (e) {
                 syncMeta = null;
             }
@@ -1232,11 +1266,11 @@
 
             if (clean.endsWith('+')) {
                 const base = parseFloat(clean.slice(0, -1));
-                return isNaN(base) ? NaN : base + 0.25;
+                return isNaN(base) ? NaN : base + SEGNO;
             }
             if (clean.endsWith('-')) {
                 const base = parseFloat(clean.slice(0, -1));
-                return isNaN(base) ? NaN : base - 0.25;
+                return isNaN(base) ? NaN : base - SEGNO;
             }
 
             return parseFloat(clean);
@@ -1249,10 +1283,45 @@
             }
             const decimal = val % 1;
             const base = Math.floor(val);
-            if (Math.abs(decimal - 0.25) < 0.01) return `${base}+`;
-            if (Math.abs(decimal - 0.75) < 0.01) return `${base + 1}-`;
+            if (Math.abs(decimal - SEGNO) < 0.01) return `${base}+`;
+            if (Math.abs(decimal - (1 - SEGNO)) < 0.01) return `${base + 1}-`;
             if (Math.abs(decimal - 0.5) < 0.01) return `${base}.5`;
             return Number.isInteger(val) ? val.toString() : val.toFixed(2);
+        }
+
+        function lowestGradeFor(needed) {
+            const option = [...GRADE_OPTIONS].reverse().find(o => parseItalianGrade(o.value) >= needed - 1e-6);
+            return option ? option.value : '10';
+        }
+
+        // --- PERIODO E ORDINE DEI VOTI ---
+        function isInPeriod(isoDate) {
+            const months = PERIODS[currentPeriod].months;
+            return !months || months.includes(Number(String(isoDate || '').slice(5, 7)));
+        }
+
+        // Copia della materia con i soli voti del periodo, dal più vecchio al più nuovo
+        function viewSubject(subject) {
+            const grades = subject.grades
+                .filter(g => isInPeriod(g.date))
+                .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+            return { ...subject, grades };
+        }
+
+        function updatePeriodButtons() {
+            document.querySelectorAll('#period-switch button').forEach(btn => {
+                btn.setAttribute('aria-pressed', String(btn.dataset.period === currentPeriod));
+            });
+        }
+
+        function setPeriod(period) {
+            if (!PERIODS[period]) return;
+            currentPeriod = period;
+            try {
+                localStorage.setItem(PERIOD_STORAGE_KEY, period);
+            } catch (e) {}
+            updatePeriodButtons();
+            render();
         }
 
         function formatReligioneJudgment(avg) {
@@ -1268,7 +1337,7 @@
         function calculateAverage(grades) {
             if (!grades || grades.length === 0) return null;
             const sum = grades.reduce((acc, g) => acc + g.value, 0);
-            return sum / grades.length;
+            return Math.round(sum / grades.length * 1e6) / 1e6;
         }
 
         function calculateNeededForTarget(grades, target) {
@@ -1297,6 +1366,9 @@
                     needed: neededOne,
                     count: 1
                 };
+            } else if (target >= 10) {
+                // Con anche un solo voto sotto il 10, la media non può più arrivare a 10
+                return { status: 'unreachable', currentAvg };
             } else {
                 const k = Math.ceil((target * n - sum) / (10 - target));
                 const avgNeededPerGrade = (target * (n + k) - sum) / k;
@@ -1405,7 +1477,8 @@
 
             saveState();
             render();
-            showToast(`Voto (${formattedDate}) aggiunto a ${subject.name}`, 'success');
+            const hidden = isInPeriod(gradeDate) ? '' : ' (è fuori dal periodo selezionato)';
+            showToast(`Voto (${formattedDate}) aggiunto a ${subject.name}${hidden}`, 'success');
             return true;
         }
 
@@ -1491,7 +1564,9 @@
             let passingSubjects = 0;
             let failingSubjects = 0;
 
-            state.subjects.forEach(sub => {
+            const visibleSubjects = state.subjects.map(viewSubject);
+
+            visibleSubjects.forEach(sub => {
                 if (sub.grades.length > 0) {
                     allGrades = allGrades.concat(sub.grades);
                     if (!isReligioneSubject(sub)) {
@@ -1502,7 +1577,7 @@
                 }
             });
 
-            document.getElementById('barre-materie').innerHTML = state.subjects
+            document.getElementById('barre-materie').innerHTML = visibleSubjects
                 .filter(s => s.grades.length > 0)
                 .map(s => {
                     const avg = calculateAverage(s.grades);
@@ -1514,19 +1589,19 @@
             countFailingEl.textContent = failingSubjects;
             totalGradesCountEl.textContent = `${allGrades.length} vot${allGrades.length === 1 ? 'o' : 'i'} registrat${allGrades.length === 1 ? 'o' : 'i'} in ${state.subjects.length} materi${state.subjects.length === 1 ? 'a' : 'e'}`;
 
-            const subjectsForOverallAvg = state.subjects.filter(s => s.grades.length > 0);
+            const subjectsForOverallAvg = visibleSubjects.filter(s => s.grades.length > 0);
             renderOverallTrendChart(subjectsForOverallAvg);
 
             if (subjectsForOverallAvg.length === 0) {
                 overallAvgEl.textContent = '--';
                 overallBadgeEl.textContent = 'Nessun voto';
                 overallBadgeEl.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400';
-                overallSubtextEl.textContent = 'Inserisci almeno un voto per vedere la media.';
+                overallSubtextEl.textContent = `Nessun voto ${PERIODS[currentPeriod].label}.`;
                 return;
             }
 
             const sumOfAverages = subjectsForOverallAvg.reduce((acc, s) => acc + calculateAverage(s.grades), 0);
-            const overallAvg = sumOfAverages / subjectsForOverallAvg.length;
+            const overallAvg = Math.round(sumOfAverages / subjectsForOverallAvg.length * 1e6) / 1e6;
 
             overallAvgEl.textContent = overallAvg.toFixed(2);
 
@@ -1671,7 +1746,7 @@
         function renderSubjectCards() {
             subjectsContainer.innerHTML = '';
 
-            state.subjects.forEach(subject => {
+            state.subjects.map(viewSubject).forEach(subject => {
                 const isReligione = isReligioneSubject(subject);
                 const target = typeof subject.target === 'number' ? subject.target : 6.0;
                 const avg = calculateAverage(subject.grades);
@@ -1726,7 +1801,17 @@
                             <i class="ph-fill ph-trend-up text-base text-blue-600 dark:text-blue-400 shrink-0 mt-0.5"></i>
                             <div>
                                 <span class="font-semibold block">Per arrivare a ${target.toFixed(1)}:</span>
-                                <span>Devi prendere almeno <strong class="text-sm underline decoration-blue-400">${toBeatTarget.toFixed(2)}</strong> (${formatGradeBadge(Math.ceil(toBeatTarget * 4) / 4)}) al prossimo voto.</span>
+                                <span>Devi prendere almeno <strong class="text-sm underline decoration-blue-400">${toBeatTarget.toFixed(2)}</strong> (${lowestGradeFor(toBeatTarget)}) al prossimo voto.</span>
+                            </div>
+                        </div>
+                    `;
+                } else if (calc.status === 'unreachable') {
+                    adviceHtml = `
+                        <div class="flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-900/50 p-3 rounded-xl">
+                            <i class="ph-fill ph-warning-circle text-base text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+                            <div>
+                                <span class="font-semibold block">La media del 10 non è più raggiungibile</span>
+                                <span>Hai già almeno un voto sotto il 10: scegli un obiettivo più basso.</span>
                             </div>
                         </div>
                     `;
@@ -1743,7 +1828,7 @@
                 }
 
                 const gradesListHtml = subject.grades.length === 0
-                    ? `<p class="text-xs text-slate-400 italic py-2">Nessun voto registrato</p>`
+                    ? `<p class="col-span-2 text-xs text-slate-400 italic py-2">Nessun voto ${PERIODS[currentPeriod].label}</p>`
                     : subject.grades.map(g => {
                         let badgeColor = 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700';
                         if (g.value >= target) {
@@ -1760,12 +1845,12 @@
                         const dateLabel = escapeHtml(formatDateForBadge(g.date));
 
                         return `
-                            <div class="group inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border text-sm font-bold ${badgeColor} transition shadow-xs">
-                                <span>${escapeHtml(g.display)}</span>
-                                ${showNumericValue ? `<span class="text-xs font-extrabold opacity-85">(${Number.isInteger(g.value) ? g.value : g.value.toFixed(2)})</span>` : ''}
-                                <span class="text-sm leading-none" title="${escapeHtml(g.type)}" aria-label="${escapeHtml(g.type)}">${typeEmoji}</span>
-                                ${dateLabel ? `<span class="text-[11px] font-semibold opacity-75">${dateLabel}</span>` : ''}
-                                <button type="button" onclick="deleteGrade('${subject.id}', '${g.id}')" title="Rimuovi voto" class="opacity-50 group-hover:opacity-100 hover:text-rose-600 transition ml-0.5 p-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10">
+                            <div class="group flex items-center justify-between gap-1 min-w-0 pl-3 pr-1.5 py-1.5 rounded-2xl border ${badgeColor} transition shadow-xs">
+                                <div class="min-w-0">
+                                    <div class="text-sm font-bold whitespace-nowrap">${escapeHtml(g.display)}${showNumericValue ? ` <span class="text-xs font-extrabold opacity-85">(${Number.isInteger(g.value) ? g.value : g.value.toFixed(2)})</span>` : ''}</div>
+                                    <div class="text-[11px] font-semibold opacity-75 whitespace-nowrap"><span title="${escapeHtml(g.type)}" aria-label="${escapeHtml(g.type)}">${typeEmoji}</span> ${dateLabel}</div>
+                                </div>
+                                <button type="button" onclick="deleteGrade('${subject.id}', '${g.id}')" title="Rimuovi voto" class="shrink-0 opacity-50 group-hover:opacity-100 hover:text-rose-600 transition p-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10">
                                     <i class="ph-bold ph-x text-sm"></i>
                                 </button>
                             </div>
@@ -1847,7 +1932,7 @@
 
                         <!-- Elenco Voti -->
                         <div class="mb-4">
-                            <div class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
+                            <div class="grid grid-cols-2 gap-1.5">
                                 ${gradesListHtml}
                             </div>
                         </div>
@@ -2035,6 +2120,10 @@
                 syncModal.classList.add('hidden');
                 syncModal.classList.remove('flex');
             };
+
+            document.querySelectorAll('#period-switch button').forEach(btn => {
+                btn.addEventListener('click', () => setPeriod(btn.dataset.period));
+            });
 
             safeOn('btn-sync', 'click', openSyncModal);
             safeOn('btn-close-sync', 'click', closeSyncModal);
