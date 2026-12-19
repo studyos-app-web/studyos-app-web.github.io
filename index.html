@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registro Voti & Calcolo Sufficienza</title>
+    <!-- Configurazione PWA per iPhone e Android -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#1d2b6b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Libretto">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%232563eb%27/%3E%3Cpath%20d%3D%27M32%2015%2058%2027%2032%2039%206%2027Z%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M17%2036v9c8%207%2022%207%2030%200v-9l-15%207Z%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M53%2030v15%27%20stroke%3D%27%23fff%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E">
     <!-- Caricamento Tailwind CSS per lo styling moderno e responsive -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -67,7 +74,7 @@
         html body .uppercase { text-transform: none; letter-spacing: normal; }
 
         /* Riquadro principale: pagina a quadretti color inchiostro */
-       @media (min-width: 768px) { html body .riepilogo { grid-template-columns: 3fr 2fr; } }
+        @media (min-width: 768px) { html body .riepilogo { grid-template-columns: 3fr 2fr; } }
         html body div.hero-media {
             background-color: #1d2b6b;
             background-image: linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px);
@@ -2285,6 +2292,13 @@
         window.openDatePicker = openDatePicker;
 
         window.addEventListener('DOMContentLoaded', init);
+
+        // Registrazione Service Worker per supporto PWA/offline
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch(() => {});
+            });
+        }
     </script>
 </body>
 </html>
