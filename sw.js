@@ -1,4 +1,4 @@
-const CACHE_NAME = 'libretto-v1';
+const CACHE_NAME = 'studyos-v1';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
