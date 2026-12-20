@@ -108,7 +108,7 @@
         html.dark body .dark\:bg-slate-950, html.dark body .dark\:bg-slate-950\/70 { background-color: #0f1535; }
 
         /* Periodo selezionato */
-        html body #period-switch button[aria-pressed="true"] { background: #2447d8; color: #fff; }
+        html body #period-switch button[aria-pressed="true"] { background: transparent; color: #fff; }
 
         /* Schede materia */
         html body #subjects-container > div { border-radius: 20px; border-width: 1px; box-shadow: 0 10px 28px -22px rgba(24,33,77,.55); }
@@ -122,7 +122,138 @@
         html body .maniglia { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; min-width: 2rem; min-height: 2rem; }
         html body .trascinata { opacity: .65; outline: 3px dashed #2447d8; outline-offset: 3px; }
         html body.riordino, html body.riordino .maniglia { cursor: grabbing; user-select: none; -webkit-user-select: none; }
-        @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+        /* ================= Animazioni di interazione ================= */
+        :root { --ease-out: cubic-bezier(.22, 1, .36, 1); --ease-spring: cubic-bezier(.34, 1.56, .64, 1); }
+
+        @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        @keyframes icon-pop { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: none; opacity: 1; } }
+        @keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 100% { transform: scale(1); } }
+        @keyframes bump-voto { 0% { transform: rotate(-5deg) scale(1); } 35% { transform: rotate(-10deg) scale(1.22); } 100% { transform: rotate(-5deg) scale(1); } }
+        @keyframes ring-pulse { 0% { box-shadow: 0 0 0 0 rgba(36,71,216,.5); } 100% { box-shadow: 0 0 0 16px rgba(36,71,216,0); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+        @keyframes float-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        @keyframes pop-in { from { opacity: 0; transform: scale(.92) translateY(-4px); } to { opacity: 1; transform: none; } }
+        @keyframes advice-in { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+
+        /* Ingresso a cascata della pagina */
+        .enter { animation: rise .6s var(--ease-out) backwards; animation-delay: var(--d, 0s); }
+
+        /* Schede materia: ingresso, nuova materia, uscita, evidenziazione, hover */
+        @keyframes card-in { from { opacity: 0; transform: translateY(20px) scale(.97); } to { opacity: 1; transform: none; } }
+        @keyframes card-pop { 0% { opacity: 0; transform: scale(.82) translateY(12px); } 60% { opacity: 1; transform: scale(1.025); } 100% { opacity: 1; transform: none; } }
+        @keyframes card-out { to { opacity: 0; transform: scale(.88) translateY(10px); } }
+        html body #subjects-container > div { transition: transform .3s var(--ease-out), box-shadow .3s var(--ease-out), scale .25s var(--ease-spring); }
+        html body #subjects-container > div.card-enter { animation: card-in .55s var(--ease-out) backwards; animation-delay: var(--d, 0s); }
+        html body #subjects-container > div.card-new { animation: card-pop .6s var(--ease-spring) backwards, ring-pulse 1s ease-out .2s; }
+        html body #subjects-container > div.card-flash { animation: ring-pulse .9s ease-out; }
+        html body #subjects-container > div.card-leaving { animation: card-out .26s ease-in forwards; pointer-events: none; }
+        html body #subjects-container > div.trascinata { opacity: .92; scale: 1.025; box-shadow: 0 26px 50px -18px rgba(24,33,77,.6); outline: 3px dashed #2447d8; outline-offset: 3px; z-index: 5; position: relative; }
+        @media (hover: hover) {
+            html body #subjects-container > div:hover { transform: translateY(-3px); box-shadow: 0 18px 36px -22px rgba(24,33,77,.6); }
+        }
+        .advice-flash { animation: advice-in .55s var(--ease-out); }
+
+        /* Voti: comparsa con rimbalzo, uscita, hover */
+        @keyframes grade-pop { 0% { opacity: 0; transform: scale(.4) rotate(-10deg); } 55% { opacity: 1; transform: scale(1.14) rotate(2deg); } 100% { opacity: 1; transform: none; } }
+        @keyframes grade-in { from { opacity: 0; transform: translateY(8px) scale(.9); } to { opacity: 1; transform: none; } }
+        @keyframes grade-out { to { opacity: 0; transform: scale(.55); } }
+        html body .grade-badge { transition: transform .25s var(--ease-spring), box-shadow .25s, background-color .15s; }
+        html body .grade-badge.grade-enter { animation: grade-in .45s var(--ease-out) backwards; animation-delay: var(--d, 0s); }
+        html body .grade-badge.grade-new { animation: grade-pop .65s var(--ease-spring) backwards, ring-pulse 1.1s ease-out .15s; }
+        html body .grade-badge.grade-leaving { animation: grade-out .2s ease-in forwards; pointer-events: none; }
+        @media (hover: hover) {
+            html body .grade-badge:hover { transform: translateY(-2px) scale(1.05); box-shadow: 0 8px 16px -10px rgba(24,33,77,.55); }
+        }
+        .grade-badge button i { display: inline-block; transition: transform .25s var(--ease-spring); }
+        .grade-badge button:hover i { transform: rotate(90deg) scale(1.15); }
+
+        /* Riepilogo: numeri, barre, grafico */
+        .bump { animation: bump .55s var(--ease-spring); }
+        .bump-voto { animation: bump-voto .6s var(--ease-spring); }
+        html body .barra i { transition: width .9s var(--ease-out), background-color .4s; }
+        html body .barra.barra-in { animation: rise .45s var(--ease-out) backwards; animation-delay: var(--d, 0s); }
+
+        @keyframes draw-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+        @keyframes fade-area { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes dot-pop { from { opacity: 0; transform: scale(0); } 70% { transform: scale(1.5); } to { opacity: 1; transform: none; } }
+        @keyframes ping { from { opacity: .55; transform: scale(1); } to { opacity: 0; transform: scale(3.6); } }
+        #overall-trend-chart .trend-line { stroke-dasharray: 1; }
+        #overall-trend-chart .trend-dot, #overall-trend-chart .trend-ping { transform-box: fill-box; transform-origin: center; }
+        #overall-trend-chart .trend-ping { opacity: 0; }
+        #overall-trend-chart.drawing .trend-line { animation: draw-line 1.1s var(--ease-out) backwards; }
+        #overall-trend-chart.drawing .trend-area { animation: fade-area 1s ease-out .3s backwards; }
+        #overall-trend-chart.drawing .trend-dot { animation: dot-pop .45s var(--ease-spring) backwards; animation-delay: calc(.15s + var(--i) / var(--n) * .9s); }
+        #overall-trend-chart.drawing .trend-ping { animation: ping 1.3s ease-out 1.1s 2 forwards; }
+
+        /* Pulsanti: pressione, onda al tocco, conferma */
+        html body button:not(.maniglia):active { transform: scale(.95); }
+        html body button[type="submit"]:active { transform: scale(.985); }
+        html body button[type="submit"], html body [data-ripple] { position: relative; overflow: hidden; }
+        .ripple { position: absolute; border-radius: 50%; background: rgba(255,255,255,.45); transform: scale(0); animation: ripple .65s ease-out forwards; pointer-events: none; }
+        @keyframes ripple { to { transform: scale(1); opacity: 0; } }
+        @keyframes success-ring { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,.65); } 100% { box-shadow: 0 0 0 16px rgba(16,185,129,0); } }
+        .btn-success { animation: success-ring .85s ease-out; }
+        .btn-success > i { display: inline-block; animation: icon-pop .55s var(--ease-spring); }
+
+        /* Selettore del periodo con pillola che scorre */
+        #period-switch { position: relative; }
+        #period-pill { position: absolute; top: .25rem; bottom: .25rem; left: 0; width: 0; border-radius: .75rem; background: #2447d8; box-shadow: 0 8px 16px -8px rgba(36,71,216,.75); pointer-events: none; transition: transform .45s var(--ease-spring), width .45s var(--ease-spring); }
+        #period-pill.no-anim { transition: none; }
+        html body #period-switch button { position: relative; z-index: 1; transition: color .25s, transform .15s; }
+
+        /* Icone dell'intestazione */
+        @keyframes nudge-down { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(4px); } 70% { transform: translateY(-1px); } }
+        @keyframes nudge-up { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-4px); } 70% { transform: translateY(1px); } }
+        @keyframes wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(5deg); } }
+        @keyframes spin-once { to { transform: rotate(360deg); } }
+        @keyframes theme-spin { from { transform: rotate(-120deg) scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+        header button i, #theme-icon { display: inline-block; }
+        #btn-reload i { transition: transform .5s var(--ease-out); }
+        #btn-reload.spinning i { animation: spin-once .6s var(--ease-out); }
+        #theme-icon.theme-spin { animation: theme-spin .6s var(--ease-spring); }
+        .sync-pop { display: inline-block; animation: icon-pop .5s var(--ease-spring); }
+        @media (hover: hover) {
+            #btn-export:hover i { animation: nudge-down .6s ease; }
+            #btn-import:hover i, #btn-sync:hover i { animation: nudge-up .65s ease; }
+            #btn-reset:hover i { animation: wiggle .6s ease; }
+            #btn-reload:hover i { transform: rotate(180deg); }
+        }
+
+        /* Pannello nuova materia, rinomina, stato vuoto */
+        @keyframes panel-out { to { opacity: 0; transform: translateY(-8px); } }
+        #new-subject-panel.closing { animation: panel-out .17s ease-in forwards; }
+        #btn-toggle-new-subject i { display: inline-block; transition: transform .35s var(--ease-spring); }
+        #btn-toggle-new-subject[aria-expanded="true"] i { transform: rotate(-10deg) scale(1.2); }
+        [id^="subject-rename-box-"]:not(.hidden) { animation: pop-in .28s var(--ease-spring); }
+        #empty-state:not(.hidden) { animation: rise .5s var(--ease-out) backwards; }
+        #empty-state .float-y { animation: float-y 3.2s ease-in-out infinite; }
+
+        /* Notifiche */
+        @keyframes toast-in { from { opacity: 0; transform: translateX(48px) scale(.9); } to { opacity: 1; transform: none; } }
+        @keyframes toast-timer { to { transform: scaleX(0); } }
+        .toast { position: relative; overflow: hidden; animation: toast-in .5s var(--ease-spring) backwards; }
+        .toast.toast-error { animation: toast-in .5s var(--ease-spring) backwards, shake .45s ease .5s; }
+        .toast::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.5); transform-origin: left; animation: toast-timer 3s linear forwards; }
+        .toast > i { display: inline-block; animation: icon-pop .55s var(--ease-spring) .15s backwards; }
+
+        /* Finestre modali */
+        @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes backdrop-out { to { opacity: 0; } }
+        @keyframes modal-in { from { opacity: 0; transform: translateY(24px) scale(.92); } to { opacity: 1; transform: none; } }
+        @keyframes modal-out { to { opacity: 0; transform: translateY(12px) scale(.96); } }
+        #sync-modal:not(.hidden), #confirm-modal:not(.hidden) { animation: backdrop-in .2s ease-out; }
+        #sync-modal:not(.hidden) > div, #confirm-modal:not(.hidden) > div { animation: modal-in .4s var(--ease-spring) backwards; }
+        #sync-modal.closing, #confirm-modal.closing { animation: backdrop-out .18s ease-in forwards; }
+        #sync-modal.closing > div, #confirm-modal.closing > div { animation: modal-out .18s ease-in forwards; }
+
+        /* Cambio tema: cerchio che si allarga dal pulsante (View Transitions) o dissolvenza */
+        ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+        ::view-transition-old(root) { z-index: 1; }
+        ::view-transition-new(root) { z-index: 2; }
+        html.vt-running *, html.vt-running *::before, html.vt-running *::after { transition: none !important; }
+        html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after { transition: background-color .4s ease, color .4s ease, border-color .4s ease, fill .4s ease, stroke .4s ease, box-shadow .4s ease !important; }
+
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .toast::after { display: none; } }
     </style>
     <script>
         // Configurazione Tailwind per supportare dark mode basato su classe o sistema
@@ -150,7 +281,7 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
         <!-- Header e Controlli Tema/Dati -->
-        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <header class="enter flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
             <div class="flex items-center gap-3">
                 <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
                     <i class="ph-bold ph-graduation-cap text-2xl"></i>
@@ -206,7 +337,8 @@
         </header>
 
         <!-- Scelta del periodo -->
-        <div id="period-switch" role="group" aria-label="Periodo" class="grid grid-cols-3 gap-1 mb-4 p-1 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div id="period-switch" role="group" aria-label="Periodo" style="--d:.06s" class="enter grid grid-cols-3 gap-1 mb-4 p-1 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <span id="period-pill" aria-hidden="true"></span>
             <button type="button" data-period="trimestre" aria-pressed="false" class="px-2 py-2 rounded-xl text-sm font-semibold">Primo trimestre<span class="block text-[11px] font-medium opacity-75">Set – Dic</span></button>
             <button type="button" data-period="pentamestre" aria-pressed="false" class="px-2 py-2 rounded-xl text-sm font-semibold">Secondo pentamestre<span class="block text-[11px] font-medium opacity-75">Gen – Giu</span></button>
             <button type="button" data-period="anno" aria-pressed="true" class="px-2 py-2 rounded-xl text-sm font-semibold">Anno intero<span class="block text-[11px] font-medium opacity-75">Tutti i voti</span></button>
@@ -215,7 +347,7 @@
         <!-- Dashboard Statistiche Generali -->
         <section class="riepilogo grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-8">
             <!-- Card 1: Media Generale -->
-            <div class="hero-media bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden flex flex-col justify-between">
+            <div style="--d:.12s" class="enter hero-media bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden flex flex-col justify-between">
                 <div>
                     <div class="flex justify-between items-start mb-3">
                         <div>
@@ -247,7 +379,7 @@
             </div>
 
             <!-- Card 2: Riepilogo Materie (Base 6.0) -->
-            <div class="stato-materie bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
+            <div style="--d:.18s" class="enter stato-materie bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
                 <div class="flex justify-between items-start mb-4">
                     <div>
                         <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Stato materie (base 6.0)</span>
@@ -274,7 +406,7 @@
         </section>
 
         <!-- Barra Aggiunta Voti (Tutte le Materie) e Nuova Materia -->
-        <section class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm mb-8 overflow-hidden">
+        <section style="--d:.24s" class="enter bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm mb-8 overflow-hidden">
             <form id="quick-add-grade-form" class="flex flex-col xl:flex-row xl:items-center gap-3 min-w-0">
                 <div class="flex items-center gap-2 flex-1 min-w-0">
                     <div class="relative flex-1 min-w-0">
@@ -351,7 +483,7 @@
 
         <!-- Stato Vuoto (visibile quando non ci sono materie) -->
         <div id="empty-state" class="hidden text-center py-16 px-4 bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800">
-            <div class="w-16 h-16 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
+            <div class="float-y w-16 h-16 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
                 <i class="ph-duotone ph-notebook text-3xl"></i>
             </div>
             <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1">Nessuna materia inserita</h3>
@@ -434,7 +566,7 @@
                 <button type="button" id="btn-cancel-reset" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
                     Annulla
                 </button>
-                <button type="button" id="btn-confirm-reset" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition">
+                <button type="button" id="btn-confirm-reset" data-ripple class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition">
                     Sì, ripristina
                 </button>
             </div>
@@ -566,6 +698,227 @@
         const currentSyncCodeEl = document.getElementById('current-sync-code');
         const syncCodeInput = document.getElementById('sync-code-input');
 
+        // --- ANIMAZIONI: utilità ---
+        const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+        const prefersReducedMotion = () => !!(reducedMotionQuery && reducedMotionQuery.matches);
+
+        // Ricorda l'ultimo render: così si animano solo le cose davvero nuove o cambiate
+        const memo = {
+            cardsReady: false,     // primo render delle schede già fatto
+            dashReady: false,      // primo render del riepilogo già fatto
+            subjects: new Set(),   // id delle materie già viste
+            grades: new Set(),     // id di tutti i voti già visti (anche fuori periodo)
+            avg: new Map(),        // media di ogni materia
+            advice: new Map(),     // box "consiglio" di ogni materia
+            barW: new Map(),       // larghezza delle barre
+            overall: null,         // ultima media generale
+            trendSig: '',          // firma dell'ultimo grafico disegnato
+            flashSubject: null     // materia a cui è stato appena aggiunto un voto
+        };
+        let replayNextRender = false;   // true = rifai l'ingresso a cascata (cambio periodo, ripristino, import)
+        let periodPillPlaced = false;
+
+        // Fa "pulsare" un elemento (riavvia l'animazione anche se è già in corso)
+        function bumpEl(el, cls = 'bump') {
+            if (!el || prefersReducedMotion()) return;
+            el.classList.remove(cls);
+            void el.offsetWidth;
+            el.classList.add(cls);
+            el.addEventListener('animationend', () => el.classList.remove(cls), { once: true });
+        }
+
+        // Scrive un testo fermando un eventuale conteggio animato
+        function setPlainText(el, text) {
+            if (!el) return;
+            if (el._numRaf) cancelAnimationFrame(el._numRaf);
+            el._numRaf = null;
+            el._cur = undefined;
+            el.textContent = text;
+        }
+
+        // Conta dal valore attuale a quello nuovo
+        function animateNumber(el, to, { decimals = 2, duration = 700, from = null } = {}) {
+            if (!el) return;
+            const running = !!el._numRaf;
+            if (el._numRaf) cancelAnimationFrame(el._numRaf);
+            el._numRaf = null;
+            const fmt = v => v.toFixed(decimals);
+            let start = from !== null ? from : (typeof el._cur === 'number' ? el._cur : 0);
+            if (running && typeof el._cur === 'number') start = el._cur;
+            if (prefersReducedMotion() || start === to || duration <= 0) {
+                el._cur = to;
+                el.textContent = fmt(to);
+                return;
+            }
+            el.textContent = fmt(start);
+            const t0 = performance.now();
+            const step = (now) => {
+                const p = Math.min(1, (now - t0) / duration);
+                const eased = 1 - Math.pow(1 - p, 3);
+                el._cur = start + (to - start) * eased;
+                el.textContent = fmt(el._cur);
+                if (p < 1) {
+                    el._numRaf = requestAnimationFrame(step);
+                } else {
+                    el._cur = to;
+                    el.textContent = fmt(to);
+                    el._numRaf = null;
+                }
+            };
+            el._numRaf = requestAnimationFrame(step);
+        }
+
+        // Contatori interi (materie sufficienti / insufficienti)
+        function setAnimatedCount(el, value) {
+            if (!el) return;
+            const prev = el._shown;
+            el._shown = value;
+            if (prev === value) return;
+            animateNumber(el, value, { decimals: 0, duration: 550, from: prev === undefined ? 0 : prev });
+            if (prev !== undefined) bumpEl(el);
+        }
+
+        // Anello verde + icona che rimbalza sul pulsante che ha appena funzionato
+        function flashButton(btn) {
+            if (!btn || prefersReducedMotion()) return;
+            btn.classList.remove('btn-success');
+            void btn.offsetWidth;
+            btn.classList.add('btn-success');
+            setTimeout(() => btn.classList.remove('btn-success'), 900);
+        }
+
+        // FLIP: le schede scivolano al nuovo posto invece di saltare
+        function captureRects() {
+            const rects = new Map();
+            subjectsContainer.querySelectorAll(':scope > div[data-id]').forEach(el => {
+                rects.set(el.dataset.id, el.getBoundingClientRect());
+            });
+            return rects;
+        }
+
+        function playFlip(prev, duration = 340) {
+            if (!prev || prev.size === 0 || prefersReducedMotion() || typeof Element.prototype.animate !== 'function') return;
+            subjectsContainer.querySelectorAll(':scope > div[data-id]').forEach(el => {
+                const before = prev.get(el.dataset.id);
+                if (!before) return;
+                const after = el.getBoundingClientRect();
+                const dx = before.left - after.left;
+                const dy = before.top - after.top;
+                if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+                el.animate(
+                    [{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }],
+                    { duration, easing: 'cubic-bezier(.22, 1, .36, 1)' }
+                );
+            });
+        }
+
+        // Scheda sotto al puntatore in base alla posizione nel layout (ignora le animazioni in corso)
+        function cardAtPoint(clientX, clientY) {
+            const px = clientX + window.scrollX;
+            const py = clientY + window.scrollY;
+            for (const card of subjectsContainer.children) {
+                let x = 0, y = 0, node = card;
+                while (node) {
+                    x += node.offsetLeft;
+                    y += node.offsetTop;
+                    node = node.offsetParent;
+                }
+                if (px >= x && px < x + card.offsetWidth && py >= y && py < y + card.offsetHeight) return card;
+            }
+            return null;
+        }
+
+        // Porta in vista una scheda (usato per le materie appena create)
+        function revealCard(id) {
+            requestAnimationFrame(() => {
+                const card = subjectsContainer.querySelector(`[data-id="${CSS.escape(String(id))}"]`);
+                if (!card) return;
+                card.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+            });
+        }
+
+        // Finestre modali con dissolvenza e rimbalzo in apertura e chiusura
+        function showModalAnimated(modal) {
+            if (!modal) return;
+            clearTimeout(modal._closeTimer);
+            modal.classList.remove('closing', 'hidden');
+            modal.classList.add('flex');
+        }
+
+        function hideModalAnimated(modal) {
+            if (!modal || modal.classList.contains('hidden') || modal.classList.contains('closing')) return;
+            const finish = () => {
+                modal.classList.remove('closing', 'flex');
+                modal.classList.add('hidden');
+            };
+            if (prefersReducedMotion()) { finish(); return; }
+            modal.classList.add('closing');
+            modal._closeTimer = setTimeout(finish, 190);
+        }
+
+        // Pillola che scorre sotto il periodo selezionato
+        function positionPeriodPill(animate = true) {
+            const wrap = document.getElementById('period-switch');
+            const pill = document.getElementById('period-pill');
+            const active = wrap ? wrap.querySelector('button[aria-pressed="true"]') : null;
+            if (!pill || !active) return;
+            if (!animate) pill.classList.add('no-anim');
+            pill.style.width = active.offsetWidth + 'px';
+            pill.style.transform = `translateX(${active.offsetLeft}px)`;
+            if (!animate) {
+                void pill.offsetWidth;
+                pill.classList.remove('no-anim');
+            }
+        }
+
+        // Cambio tema: il nuovo tema si allarga come un cerchio dal pulsante
+        function toggleTheme(originEl) {
+            const apply = () => {
+                state.darkMode = !state.darkMode;
+                saveState();
+                applyTheme(true);
+            };
+            if (prefersReducedMotion()) { apply(); return; }
+            const root = document.documentElement;
+            if (typeof document.startViewTransition === 'function') {
+                const rect = originEl ? originEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: 0, width: 0, height: 0 };
+                const x = rect.left + rect.width / 2;
+                const y = rect.top + rect.height / 2;
+                const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+                root.classList.add('vt-running');
+                const transition = document.startViewTransition(apply);
+                transition.ready.then(() => {
+                    root.animate(
+                        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+                        { duration: 650, easing: 'cubic-bezier(.22, 1, .36, 1)', pseudoElement: '::view-transition-new(root)' }
+                    );
+                }).catch(() => {});
+                transition.finished.catch(() => {}).then(() => root.classList.remove('vt-running'));
+            } else {
+                root.classList.add('theme-fade');
+                apply();
+                setTimeout(() => root.classList.remove('theme-fade'), 500);
+            }
+        }
+
+        // Onda luminosa sui pulsanti principali
+        function setupRipples() {
+            document.addEventListener('pointerdown', (e) => {
+                if (prefersReducedMotion() || e.button > 0) return;
+                const btn = e.target.closest ? e.target.closest('button[type="submit"], [data-ripple]') : null;
+                if (!btn || btn.disabled) return;
+                const rect = btn.getBoundingClientRect();
+                const size = Math.max(rect.width, rect.height) * 2;
+                const ripple = document.createElement('span');
+                ripple.className = 'ripple';
+                ripple.style.width = ripple.style.height = size + 'px';
+                ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+                ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+                btn.appendChild(ripple);
+                ripple.addEventListener('animationend', () => ripple.remove());
+            }, { passive: true });
+        }
+
         // --- INIZIALIZZAZIONE ---
         function init() {
             if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -585,6 +938,11 @@
             render();
             setupEventListeners();
             setupReordering();
+            setupRipples();
+            if ('ResizeObserver' in window) {
+                const periodSwitch = document.getElementById('period-switch');
+                if (periodSwitch) new ResizeObserver(() => positionPeriodPill(false)).observe(periodSwitch);
+            }
             startAutoCloudSync();
         }
 
@@ -836,6 +1194,11 @@
             } else if (status === 'paused') {
                 icon.className = 'ph-fill ph-pause-circle text-amber-500 text-base';
                 text.textContent = 'Sincronizzazione in pausa';
+            }
+
+            if (status !== 'syncing' && !prefersReducedMotion()) {
+                void icon.offsetWidth;
+                icon.classList.add('sync-pop');
             }
         }
 
@@ -1156,6 +1519,7 @@
                         saveState();
                         populateQuickGradeOptions();
                         applyTheme();
+                        replayNextRender = true;
                         render();
                         showToast('Voti ripristinati dal backup!', 'success');
                     } else {
@@ -1170,7 +1534,7 @@
         }
 
         // --- GESTIONE TEMA ---
-        function applyTheme() {
+        function applyTheme(animate = false) {
             const html = document.documentElement;
             const themeIcon = document.getElementById('theme-icon');
             if (!themeIcon) return;
@@ -1182,6 +1546,11 @@
                 html.classList.remove('dark');
                 themeIcon.classList.remove('ph-sun');
                 themeIcon.classList.add('ph-moon');
+            }
+            if (animate && !prefersReducedMotion()) {
+                themeIcon.classList.remove('theme-spin');
+                void themeIcon.offsetWidth;
+                themeIcon.classList.add('theme-spin');
             }
         }
 
@@ -1203,13 +1572,15 @@
                 info: 'ph-info'
             };
 
-            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium animate-fade-in pointer-events-auto`;
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium pointer-events-auto`;
+            toast.classList.add('toast');
+            if (type === 'error') toast.classList.add('toast-error');
             toast.innerHTML = `<i class="ph-bold ${icons[type] || icons.info} text-lg"></i><span>${escapeHtml(message)}</span>`;
 
             container.appendChild(toast);
             setTimeout(() => {
                 toast.style.opacity = '0';
-                toast.style.transform = 'translateY(10px)';
+                toast.style.transform = 'translateX(48px) scale(.95)';
                 toast.style.transition = 'all 0.3s ease';
                 setTimeout(() => toast.remove(), 300);
             }, 3000);
@@ -1319,6 +1690,8 @@
             document.querySelectorAll('#period-switch button').forEach(btn => {
                 btn.setAttribute('aria-pressed', String(btn.dataset.period === currentPeriod));
             });
+            positionPeriodPill(periodPillPlaced);
+            periodPillPlaced = true;
         }
 
         function setPeriod(period) {
@@ -1328,6 +1701,7 @@
                 localStorage.setItem(PERIOD_STORAGE_KEY, period);
             } catch (e) {}
             updatePeriodButtons();
+            replayNextRender = true;
             render();
         }
 
@@ -1407,6 +1781,7 @@
 
             saveState();
             render();
+            revealCard(state.subjects[state.subjects.length - 1].id);
             showToast(`Materia "${trimmed}" aggiunta`, 'success');
         }
 
@@ -1450,10 +1825,17 @@
         }
 
         function deleteSubject(subjectId) {
-            state.subjects = state.subjects.filter(s => s.id !== subjectId);
-            saveState();
-            render();
-            showToast('Materia eliminata', 'info');
+            const proceed = () => {
+                state.subjects = state.subjects.filter(s => s.id !== subjectId);
+                saveState();
+                render();
+                showToast('Materia eliminata', 'info');
+            };
+            const card = subjectsContainer.querySelector(`[data-id="${CSS.escape(String(subjectId))}"]`);
+            if (!card || prefersReducedMotion()) { proceed(); return; }
+            if (card.classList.contains('card-leaving')) return;
+            card.classList.add('card-leaving');
+            setTimeout(proceed, 260);
         }
 
         function addGrade(subjectId, rawValue, type = 'Scritto', rawDate = '') {
@@ -1483,6 +1865,7 @@
             });
 
             saveState();
+            memo.flashSubject = subjectId;
             render();
             const hidden = isInPeriod(gradeDate) ? '' : ' (è fuori dal periodo selezionato)';
             showToast(`Voto (${formattedDate}) aggiunto a ${subject.name}${hidden}`, 'success');
@@ -1490,12 +1873,18 @@
         }
 
         function deleteGrade(subjectId, gradeId) {
-            const subject = state.subjects.find(s => s.id === subjectId);
-            if (!subject) return;
-
-            subject.grades = subject.grades.filter(g => g.id !== gradeId);
-            saveState();
-            render();
+            const proceed = () => {
+                const subject = state.subjects.find(s => s.id === subjectId);
+                if (!subject) return;
+                subject.grades = subject.grades.filter(g => g.id !== gradeId);
+                saveState();
+                render();
+            };
+            const badge = subjectsContainer.querySelector(`[data-grade-id="${CSS.escape(String(gradeId))}"]`);
+            if (!badge || prefersReducedMotion()) { proceed(); return; }
+            if (badge.classList.contains('grade-leaving')) return;
+            badge.classList.add('grade-leaving');
+            setTimeout(proceed, 200);
         }
 
         // --- RENDERING UI ---
@@ -1566,6 +1955,12 @@
                 return;
             }
 
+            const prevBadgeText = overallBadgeEl.textContent;
+            const finishBadge = () => {
+                if (memo.dashReady && overallBadgeEl.textContent !== prevBadgeText) bumpEl(overallBadgeEl);
+                memo.dashReady = true;
+            };
+
             const baseSufficiency = 6.0;
             let allGrades = [];
             let passingSubjects = 0;
@@ -1584,33 +1979,47 @@
                 }
             });
 
-            document.getElementById('barre-materie').innerHTML = visibleSubjects
+            // Barre: le nuove crescono da zero, le altre scorrono dal valore precedente a quello nuovo
+            const barsEl = document.getElementById('barre-materie');
+            const barData = visibleSubjects
                 .filter(s => s.grades.length > 0)
                 .map(s => {
                     const avg = calculateAverage(s.grades);
-                    const color = avg >= baseSufficiency ? '#10b981' : '#f43f5e';
-                    return `<div class="barra"><span class="truncate">${escapeHtml(s.name)}</span><span><i style="width:${avg * 10}%;background:${color}"></i></span><strong class="text-right">${avg.toFixed(2)}</strong></div>`;
-                }).join('');
+                    return { id: s.id, name: s.name, avg, width: avg * 10, color: avg >= baseSufficiency ? '#10b981' : '#f43f5e' };
+                });
+            barsEl.innerHTML = barData.map((b, i) => {
+                const prevWidth = memo.barW.get(b.id);
+                const isNew = prevWidth === undefined;
+                return `<div class="barra${isNew ? ' barra-in' : ''}" style="--d:${(Math.min(i, 11) * 0.05).toFixed(2)}s"><span class="truncate">${escapeHtml(b.name)}</span><span><i data-w="${b.width}" style="width:${isNew ? 0 : prevWidth}%;background:${b.color}"></i></span><strong class="text-right">${b.avg.toFixed(2)}</strong></div>`;
+            }).join('');
+            void barsEl.offsetWidth;
+            barsEl.querySelectorAll('i[data-w]').forEach(bar => { bar.style.width = bar.dataset.w + '%'; });
+            memo.barW = new Map(barData.map(b => [b.id, b.width]));
 
-            countPassingEl.textContent = passingSubjects;
-            countFailingEl.textContent = failingSubjects;
+            setAnimatedCount(countPassingEl, passingSubjects);
+            setAnimatedCount(countFailingEl, failingSubjects);
             totalGradesCountEl.textContent = `${allGrades.length} vot${allGrades.length === 1 ? 'o' : 'i'} registrat${allGrades.length === 1 ? 'o' : 'i'} in ${state.subjects.length} materi${state.subjects.length === 1 ? 'a' : 'e'}`;
 
             const subjectsForOverallAvg = visibleSubjects.filter(s => s.grades.length > 0);
             renderOverallTrendChart(subjectsForOverallAvg);
 
             if (subjectsForOverallAvg.length === 0) {
-                overallAvgEl.textContent = '--';
+                setPlainText(overallAvgEl, '--');
+                memo.overall = null;
                 overallBadgeEl.textContent = 'Nessun voto';
                 overallBadgeEl.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400';
                 overallSubtextEl.textContent = `Nessun voto ${PERIODS[currentPeriod].label}.`;
+                finishBadge();
                 return;
             }
 
             const sumOfAverages = subjectsForOverallAvg.reduce((acc, s) => acc + calculateAverage(s.grades), 0);
             const overallAvg = Math.round(sumOfAverages / subjectsForOverallAvg.length * 1e6) / 1e6;
 
-            overallAvgEl.textContent = overallAvg.toFixed(2);
+            const prevOverall = memo.overall;
+            animateNumber(overallAvgEl, overallAvg, { decimals: 2, duration: 850, from: typeof prevOverall === 'number' ? prevOverall : 0 });
+            if (memo.dashReady && typeof prevOverall === 'number' && Math.abs(prevOverall - overallAvg) > 0.004) bumpEl(overallAvgEl);
+            memo.overall = overallAvg;
 
             if (overallAvg >= 6.0) {
                 overallBadgeEl.textContent = 'Sufficiente';
@@ -1621,6 +2030,7 @@
                 overallBadgeEl.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400';
                 overallSubtextEl.textContent = `Media calcolata su ${subjectsForOverallAvg.length} materi${subjectsForOverallAvg.length === 1 ? 'a' : 'e'}.`;
             }
+            finishBadge();
         }
 
         function renderOverallTrendChart(subjectsWithGrades) {
@@ -1657,6 +2067,8 @@
                 if (overallTrendLabelEl) {
                     overallTrendLabelEl.textContent = 'In attesa di voti';
                 }
+                memo.trendSig = '';
+                overallTrendChartEl.classList.remove('drawing');
                 overallTrendChartEl.innerHTML = `
                     <text x="160" y="46" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="Inter, sans-serif">
                         Aggiungi voti per vedere l'andamento
@@ -1727,8 +2139,15 @@
 
             const circlesHtml = points.map((pt, i) => {
                 const isLast = i === points.length - 1;
-                return `<circle cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="${isLast ? '3.5' : '2.2'}" fill="${isLast ? strokeColor : '#ffffff'}" stroke="${strokeColor}" stroke-width="1.8" />`;
-            }).join('');
+                const when = events[i] ? formatDateForBadge(events[i].date) : '';
+                return `<circle class="trend-dot" style="--i:${i};--n:${points.length}" cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="${isLast ? '3.5' : '2.2'}" fill="${isLast ? strokeColor : '#ffffff'}" stroke="${strokeColor}" stroke-width="1.8"><title>${timeline[i].toFixed(2)}${when ? ' · ' + when : ''}</title></circle>`;
+            }).join('') + `<circle class="trend-ping" cx="${points[points.length - 1][0].toFixed(1)}" cy="${points[points.length - 1][1].toFixed(1)}" r="3.5" fill="none" stroke="${strokeColor}" stroke-width="1.5" />`;
+
+            // Il grafico si ridisegna con l'animazione solo se i dati sono cambiati
+            const trendSig = `${minVal}|${maxVal}|${timeline.join(',')}`;
+            const trendChanged = trendSig !== memo.trendSig;
+            memo.trendSig = trendSig;
+            overallTrendChartEl.classList.toggle('drawing', trendChanged && !prefersReducedMotion());
 
             overallTrendChartEl.innerHTML = `
                 <defs>
@@ -1742,8 +2161,8 @@
                 ${hasSixLine ? `
                     <line x1="${padLeft}" y1="${sixY}" x2="${width - padRight}" y2="${sixY}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3" opacity="0.55" />
                 ` : ''}
-                <path d="${areaPath}" fill="url(#overallTrendGradient)" />
-                <path d="${linePath}" fill="none" stroke="${strokeColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                <path class="trend-area" d="${areaPath}" fill="url(#overallTrendGradient)" />
+                <path class="trend-line" pathLength="1" d="${linePath}" fill="none" stroke="${strokeColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
                 ${circlesHtml}
                 <text x="${padLeft}" y="${height - 2}" text-anchor="start" fill="#94a3b8" font-size="9" font-family="Inter, sans-serif">${formatDateForBadge(events[0].date) || 'Primo voto'}</text>
                 <text x="${width - padRight}" y="${height - 2}" text-anchor="end" fill="#94a3b8" font-size="9" font-family="Inter, sans-serif">${formatDateForBadge(events[events.length - 1].date) || 'Ultimo voto'} (${lastVal.toFixed(2)})</text>
@@ -1751,9 +2170,16 @@
         }
 
         function renderSubjectCards() {
+            const firstPaint = !memo.cardsReady;
+            const replay = replayNextRender || firstPaint;
+            const prevRects = replay ? null : captureRects();
+            const flashId = memo.flashSubject;
+            const rendered = [];
+            memo.flashSubject = null;
+            replayNextRender = false;
             subjectsContainer.innerHTML = '';
 
-            state.subjects.map(viewSubject).forEach(subject => {
+            state.subjects.map(viewSubject).forEach((subject, cardIndex) => {
                 const isReligione = isReligioneSubject(subject);
                 const target = typeof subject.target === 'number' ? subject.target : 6.0;
                 const avg = calculateAverage(subject.grades);
@@ -1836,7 +2262,7 @@
 
                 const gradesListHtml = subject.grades.length === 0
                     ? `<p class="col-span-2 text-xs text-slate-400 italic py-2">Nessun voto ${PERIODS[currentPeriod].label}</p>`
-                    : subject.grades.map(g => {
+                    : subject.grades.map((g, gradeIndex) => {
                         let badgeColor = 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700';
                         if (g.value >= target) {
                             badgeColor = 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60';
@@ -1850,9 +2276,12 @@
                         const showNumericValue = !isReligione && hasPlusOrMinus;
                         const typeEmoji = g.type === 'Orale' ? '🗣️' : '📄';
                         const dateLabel = escapeHtml(formatDateForBadge(g.date));
+                        const isNewGrade = !replay && !memo.grades.has(g.id);
+                        const gradeClass = isNewGrade ? 'grade-new' : (replay ? 'grade-enter' : '');
+                        const gradeDelay = replay ? (0.25 + Math.min(cardIndex, 11) * 0.045 + Math.min(gradeIndex, 8) * 0.04).toFixed(3) : '0';
 
                         return `
-                            <div class="group flex items-center justify-between gap-1 min-w-0 pl-3 pr-1.5 py-1.5 rounded-2xl border ${badgeColor} transition shadow-xs">
+                            <div data-grade-id="${escapeHtml(g.id)}" style="--d:${gradeDelay}s" class="grade-badge ${gradeClass} group flex items-center justify-between gap-1 min-w-0 pl-3 pr-1.5 py-1.5 rounded-2xl border ${badgeColor} transition shadow-xs">
                                 <div class="min-w-0">
                                     <div class="text-sm font-bold whitespace-nowrap">${escapeHtml(g.display)}${showNumericValue ? ` <span class="text-xs font-extrabold opacity-85">(${Number.isInteger(g.value) ? g.value : g.value.toFixed(2)})</span>` : ''}</div>
                                     <div class="text-[11px] font-semibold opacity-75 whitespace-nowrap"><span title="${escapeHtml(g.type)}" aria-label="${escapeHtml(g.type)}">${typeEmoji}</span> ${dateLabel}</div>
@@ -1877,7 +2306,10 @@
 
                 const card = document.createElement('div');
                 card.dataset.id = subject.id;
-                card.className = `bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 border-t-4 ${borderTopClass} shadow-sm flex flex-col justify-between p-5 animate-fade-in`;
+                const isNewCard = !replay && !memo.subjects.has(subject.id);
+                const cardAnim = replay ? 'card-enter' : (isNewCard ? 'card-new' : (flashId === subject.id ? 'card-flash' : ''));
+                card.style.setProperty('--d', ((firstPaint ? 0.3 : 0.02) + Math.min(cardIndex, 11) * (firstPaint ? 0.05 : 0.035)).toFixed(3) + 's');
+                card.className = `bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 border-t-4 ${borderTopClass} shadow-sm flex flex-col justify-between p-5 ${cardAnim}`;
                 const subjectEmoji = getSubjectEmoji(subject.name);
 
                 card.innerHTML = `
@@ -1933,7 +2365,7 @@
                         `}
 
                         <!-- Box Consiglio Obiettivo -->
-                        <div class="mb-4">
+                        <div class="mb-4 advice-box">
                             ${adviceHtml}
                         </div>
 
@@ -1966,8 +2398,33 @@
                     </form>
                 `;
 
+                // La media conta fino al nuovo valore; il consiglio si evidenzia quando cambia
+                const votoEl = card.querySelector('.voto-cerchiato');
+                const prevAvg = memo.avg.get(subject.id);
+                if (votoEl && avg !== null) {
+                    if (isReligione) {
+                        if (!replay && typeof prevAvg === 'number' && formatReligioneJudgment(prevAvg) !== avgDisplayText) bumpEl(votoEl, 'bump-voto');
+                    } else if (typeof prevAvg !== 'number' || Math.abs(prevAvg - avg) > 0.004) {
+                        animateNumber(votoEl, avg, { decimals: 2, duration: 750, from: typeof prevAvg === 'number' ? prevAvg : 0 });
+                        if (!replay) bumpEl(votoEl, 'bump-voto');
+                    }
+                }
+                const adviceEl = card.querySelector('.advice-box');
+                const prevAdvice = memo.advice.get(subject.id);
+                if (adviceEl && !replay && prevAdvice !== undefined && prevAdvice !== adviceHtml) adviceEl.classList.add('advice-flash');
+                rendered.push({ id: subject.id, avg, adviceHtml });
+
                 subjectsContainer.appendChild(card);
             });
+
+            playFlip(prevRects);
+
+            // Ricorda questo render per confrontare il prossimo
+            memo.subjects = new Set(state.subjects.map(s => s.id));
+            memo.grades = new Set(state.subjects.flatMap(s => s.grades.map(g => g.id)));
+            memo.avg = new Map(rendered.map(r => [r.id, r.avg]));
+            memo.advice = new Map(rendered.map(r => [r.id, r.adviceHtml]));
+            memo.cardsReady = true;
         }
 
         // --- RIORDINO MATERIE ---
@@ -1987,12 +2444,13 @@
             let frame = null;
 
             const moveCard = () => {
-                const target = document.elementFromPoint(pointerX, pointerY);
-                const over = target && target.closest('#subjects-container > div');
+                const over = cardAtPoint(pointerX, pointerY);
                 if (!over || over === dragged) return;
                 const cards = Array.from(subjectsContainer.children);
                 const forward = cards.indexOf(dragged) < cards.indexOf(over);
+                const before = captureRects();
                 subjectsContainer.insertBefore(dragged, forward ? over.nextSibling : over);
+                playFlip(before, 240);
             };
 
             // Vicino ai bordi la pagina scorre da sola
@@ -2045,7 +2503,9 @@
                 const card = handle.closest('#subjects-container > div');
                 const other = step < 0 ? card.previousElementSibling : card.nextElementSibling;
                 if (!other) return;
+                const before = captureRects();
                 subjectsContainer.insertBefore(card, step < 0 ? other : other.nextSibling);
+                playFlip(before, 280);
                 handle.focus();
                 saveSubjectOrder();
             });
@@ -2117,15 +2577,12 @@
             const openSyncModal = () => {
                 if (!syncModal) return;
                 ensureSyncCode();
-                syncModal.classList.remove('hidden');
-                syncModal.classList.add('flex');
+                showModalAnimated(syncModal);
                 if (syncCodeInput) syncCodeInput.focus();
             };
 
             const closeSyncModal = () => {
-                if (!syncModal) return;
-                syncModal.classList.add('hidden');
-                syncModal.classList.remove('flex');
+                hideModalAnimated(syncModal);
             };
 
             document.querySelectorAll('#period-switch button').forEach(btn => {
@@ -2135,8 +2592,10 @@
             safeOn('btn-sync', 'click', openSyncModal);
             safeOn('btn-close-sync', 'click', closeSyncModal);
 
-            safeOn('btn-reload', 'click', () => {
-                window.location.reload();
+            safeOn('btn-reload', 'click', (e) => {
+                if (prefersReducedMotion()) { window.location.reload(); return; }
+                e.currentTarget.classList.add('spinning');
+                setTimeout(() => window.location.reload(), 450);
             });
 
             safeOn(syncModal, 'click', (e) => {
@@ -2189,12 +2648,24 @@
             const toggleNewSubjectPanel = (forceOpen = null) => {
                 if (!newSubjectPanel) return;
                 const shouldOpen = forceOpen !== null ? forceOpen : newSubjectPanel.classList.contains('hidden');
+                clearTimeout(newSubjectPanel._closeTimer);
+                newSubjectPanel.classList.remove('closing');
                 if (shouldOpen) {
                     newSubjectPanel.classList.remove('hidden');
                     if (btnToggleNewSubject) btnToggleNewSubject.setAttribute('aria-expanded', 'true');
                     if (subjectNameInput) subjectNameInput.focus();
                 } else {
-                    newSubjectPanel.classList.add('hidden');
+                    if (!newSubjectPanel.classList.contains('hidden')) {
+                        if (prefersReducedMotion()) {
+                            newSubjectPanel.classList.add('hidden');
+                        } else {
+                            newSubjectPanel.classList.add('closing');
+                            newSubjectPanel._closeTimer = setTimeout(() => {
+                                newSubjectPanel.classList.remove('closing');
+                                newSubjectPanel.classList.add('hidden');
+                            }, 170);
+                        }
+                    }
                     if (btnToggleNewSubject) btnToggleNewSubject.setAttribute('aria-expanded', 'false');
                 }
             };
@@ -2221,14 +2692,11 @@
                     return;
                 }
                 const selectedDate = quickGradeDateInput ? quickGradeDateInput.value : '';
-                addGrade(selectedSubjectId, quickGradeValueSelect.value, quickGradeTypeSelect.value, selectedDate);
+                const added = addGrade(selectedSubjectId, quickGradeValueSelect.value, quickGradeTypeSelect.value, selectedDate);
+                if (added) flashButton(e.submitter || quickAddGradeForm.querySelector('button[type="submit"]'));
             });
 
-            safeOn('btn-theme', 'click', () => {
-                state.darkMode = !state.darkMode;
-                saveState();
-                applyTheme();
-            });
+            safeOn('btn-theme', 'click', (e) => toggleTheme(e.currentTarget));
 
             safeOn('btn-export', 'click', exportBackup);
 
@@ -2241,33 +2709,22 @@
             safeOn('btn-empty-restore', 'click', () => {
                 state.subjects = JSON.parse(JSON.stringify(DEFAULT_SUBJECTS));
                 saveState();
+                replayNextRender = true;
                 render();
                 showToast('Materie predefinite ripristinate', 'success');
             });
 
             const confirmModal = document.getElementById('confirm-modal');
-            safeOn('btn-reset', 'click', () => {
-                if (confirmModal) {
-                    confirmModal.classList.remove('hidden');
-                    confirmModal.classList.add('flex');
-                }
-            });
+            safeOn('btn-reset', 'click', () => showModalAnimated(confirmModal));
 
-            safeOn('btn-cancel-reset', 'click', () => {
-                if (confirmModal) {
-                    confirmModal.classList.add('hidden');
-                    confirmModal.classList.remove('flex');
-                }
-            });
+            safeOn('btn-cancel-reset', 'click', () => hideModalAnimated(confirmModal));
 
             safeOn('btn-confirm-reset', 'click', () => {
                 state.subjects = JSON.parse(JSON.stringify(DEFAULT_SUBJECTS));
                 saveState();
+                replayNextRender = true;
                 render();
-                if (confirmModal) {
-                    confirmModal.classList.add('hidden');
-                    confirmModal.classList.remove('flex');
-                }
+                hideModalAnimated(confirmModal);
                 showToast('Voti cancellati e materie ripristinate', 'info');
             });
         }
