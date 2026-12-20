@@ -1,6 +1,6 @@
 {
-  "name": "Libretto Scolastico",
-  "short_name": "Libretto",
+  "name": "StudyOS",
+  "short_name": "StudyOS",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
