@@ -241,10 +241,10 @@
         @keyframes backdrop-out { to { opacity: 0; } }
         @keyframes modal-in { from { opacity: 0; transform: translateY(24px) scale(.92); } to { opacity: 1; transform: none; } }
         @keyframes modal-out { to { opacity: 0; transform: translateY(12px) scale(.96); } }
-        #sync-modal:not(.hidden), #confirm-modal:not(.hidden) { animation: backdrop-in .2s ease-out; }
-        #sync-modal:not(.hidden) > div, #confirm-modal:not(.hidden) > div { animation: modal-in .4s var(--ease-spring) backwards; }
-        #sync-modal.closing, #confirm-modal.closing { animation: backdrop-out .18s ease-in forwards; }
-        #sync-modal.closing > div, #confirm-modal.closing > div { animation: modal-out .18s ease-in forwards; }
+        #edit-modal:not(.hidden), #sync-modal:not(.hidden), #confirm-modal:not(.hidden) { animation: backdrop-in .2s ease-out; }
+        #edit-modal:not(.hidden) > div, #sync-modal:not(.hidden) > div, #confirm-modal:not(.hidden) > div { animation: modal-in .4s var(--ease-spring) backwards; }
+        #edit-modal.closing, #sync-modal.closing, #confirm-modal.closing { animation: backdrop-out .18s ease-in forwards; }
+        #edit-modal.closing > div, #sync-modal.closing > div, #confirm-modal.closing > div { animation: modal-out .18s ease-in forwards; }
 
         /* Cambio tema: cerchio che si allarga dal pulsante (View Transitions) o dissolvenza */
         ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
@@ -548,6 +548,33 @@
                     <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-sm">
                         Salva codice
                     </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modale Modifica Voto -->
+    <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-xl">
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Modifica voto</h3>
+            <p id="edit-subject-name" class="text-xs text-slate-500 dark:text-slate-400 mb-4"></p>
+            <form id="edit-grade-form" class="space-y-3">
+                <label class="block text-xs font-semibold">Voto
+                    <select id="edit-grade-value" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-sm"></select>
+                </label>
+                <label class="block text-xs font-semibold">Tipo prova
+                    <select id="edit-grade-type" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-sm">
+                        <option value="Scritto">Scritto</option>
+                        <option value="Orale">Orale</option>
+                        <option value="Pratico">Pratico</option>
+                    </select>
+                </label>
+                <label class="block text-xs font-semibold">Data
+                    <input type="date" id="edit-grade-date" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-sm">
+                </label>
+                <div class="flex gap-3 justify-end pt-2">
+                    <button type="button" id="btn-cancel-edit" class="px-4 py-2 rounded-xl text-sm font-medium">Annulla</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white">Salva</button>
                 </div>
             </form>
         </div>
@@ -1892,24 +1919,105 @@
             setTimeout(proceed, 200);
         }
 
+        // --- MODIFICA DI UN VOTO ---
+        let editing = null;
+
+        function openEditGrade(subjectId, gradeId) {
+            const subject = state.subjects.find(s => s.id === subjectId);
+            const grade = subject && subject.grades.find(g => g.id === gradeId);
+            if (!grade) return;
+            editing = { subjectId, original: { ...grade } };
+
+            const valueSelect = document.getElementById('edit-grade-value');
+            const options = isReligioneSubject(subject) ? RELIGIONE_GRADES : GRADE_OPTIONS;
+            valueSelect.innerHTML = getGradeOptionsHtml(grade.display, subject);
+            // Voto non presente in elenco: resta selezionabile così com'è
+            if (!options.some(o => o.value === grade.display)) {
+                valueSelect.add(new Option(grade.display, '', true, true), 0);
+            }
+            document.getElementById('edit-subject-name').textContent = subject.name;
+            document.getElementById('edit-grade-type').value = grade.type;
+            document.getElementById('edit-grade-date').value = grade.date || '';
+            showModalAnimated(document.getElementById('edit-modal'));
+        }
+
+        function saveEditedGrade(event) {
+            event.preventDefault();
+            if (!editing) return;
+            const { subjectId, original } = editing;
+            const subject = state.subjects.find(s => s.id === subjectId);
+            // Dopo un aggiornamento dal cloud gli id cambiano: si cerca anche per contenuto
+            const grade = subject && (subject.grades.find(g => g.id === original.id) ||
+                subject.grades.find(g => g.value === original.value && g.type === original.type && g.date === original.date && g.display === original.display));
+            hideModalAnimated(document.getElementById('edit-modal'));
+            editing = null;
+            if (!grade) {
+                showToast('Questo voto non esiste più', 'error');
+                return;
+            }
+
+            const raw = document.getElementById('edit-grade-value').value;
+            if (raw) {
+                grade.value = parseItalianGrade(raw, subject);
+                grade.display = isReligioneSubject(subject) ? raw : formatGradeBadge(grade.value, subject);
+            }
+            grade.type = document.getElementById('edit-grade-type').value;
+            grade.date = normalizeDate(document.getElementById('edit-grade-date').value) || grade.date;
+
+            saveState();
+            memo.flashSubject = subjectId;
+            render();
+            showToast('Voto modificato', 'success');
+        }
+
         // --- RENDERING UI ---
+        // Emoji scelta in automatico dal nome: vale la prima regola che corrisponde
+        const SUBJECT_EMOJI = [
+            [/storia dell.?arte|^arte|disegno|pittura|grafic/, '🎨'],
+            [/civica|cittadinanza/, '🤝'],
+            [/motori|sport|ed\.? ?fisica|educazione fisica|ginnastica/, '⚽'],
+            [/informatica|programmazione|coding|computer|sistemi e reti|\btic\b/, '💻'],
+            [/elettr/, '⚡'],
+            [/meccanica|macchine/, '⚙️'],
+            [/tecnolog|tecnic/, '🛠️'],
+            [/geografia/, '🗺️'],
+            [/geometria|matematica|algebra|analisi mat/, '📐'],
+            [/statistica/, '📊'],
+            [/chimica/, '🧪'],
+            [/biologia|botanica/, '🧬'],
+            [/scienze della terra|geologia/, '🌋'],
+            [/astronomia/, '🔭'],
+            [/fisica/, '⚛️'],
+            [/anatomia|igiene|salute/, '🩺'],
+            [/scienze umane|psicologia|pedagogia|sociologia/, '🧠'],
+            [/scienze/, '🔬'],
+            [/latino/, '🏺'],
+            [/greco/, '🏛️'],
+            [/italiano|letteratura|grammatica/, '📖'],
+            [/inglese|english/, '🇬🇧'],
+            [/francese/, '🇫🇷'],
+            [/spagnolo/, '🇪🇸'],
+            [/tedesco/, '🇩🇪'],
+            [/cinese/, '🇨🇳'],
+            [/giapponese/, '🇯🇵'],
+            [/russo/, '🇷🇺'],
+            [/arabo|lingu/, '💬'],
+            [/storia/, '📜'],
+            [/filosofia/, '🤔'],
+            [/diritto|legge/, '⚖️'],
+            [/economia|finanz|ragioneria/, '💶'],
+            [/musica|canto|strumento/, '🎵'],
+            [/teatro|recitazione/, '🎭'],
+            [/cucina|alimentazione|gastronomia/, '🍳'],
+            [/agraria|agronomia|ambiente|ecologia/, '🌱'],
+            [/religione/, '🕊️'],
+            [/laboratorio/, '🧫']
+        ];
+
         function getSubjectEmoji(name) {
-            const clean = (name || '').toLowerCase();
-            if (clean.includes('italiano') || clean.includes('letteratura') || clean.includes('grammatica')) return '📖';
-            if (clean.includes('matematica') || clean.includes('algebra') || clean.includes('geometria')) return '📐';
-            if (clean.includes('inglese') || clean.includes('francese') || clean.includes('spagnolo') || clean.includes('tedesco') || clean.includes('lingue')) return '🌍';
-            if (clean.includes('storia') || clean.includes('geo')) return '🏛️';
-            if (clean.includes('filosofia')) return '🤔';
-            if (clean.includes('ed. fisica') || clean.includes('ed fisica') || clean.includes('educazione fisica') || clean.includes('motorie') || clean.includes('sport')) return '⚽';
-            if (clean.includes('ed. civica') || clean.includes('ed civica') || clean.includes('educazione civica') || clean.includes('cittadinanza')) return '🏛️';
-            if (clean.includes('fisica')) return '⚛️';
-            if (clean.includes('scienze') || clean.includes('biologia') || clean.includes('chimica')) return '🔬';
-            if (clean.includes('arte') || clean.includes('disegno') || clean.includes('storia dell\'arte')) return '🎨';
-            if (clean.includes('informatica') || clean.includes('tecnologia')) return '💻';
-            if (clean.includes('musica')) return '🎵';
-            if (clean.includes('diritto') || clean.includes('economia')) return '⚖️';
-            if (clean.includes('religione')) return '🕊️';
-            return '📚';
+            const clean = String(name || '').toLowerCase().trim();
+            const rule = SUBJECT_EMOJI.find(([pattern]) => pattern.test(clean));
+            return rule ? rule[1] : '📚';
         }
 
         function syncQuickGradeSubjectSelect() {
@@ -2287,9 +2395,9 @@
 
                         return `
                             <div data-grade-id="${escapeHtml(g.id)}" style="--d:${gradeDelay}s" class="grade-badge ${gradeClass} group flex items-center justify-between gap-1 min-w-0 pl-3 pr-1.5 py-1.5 rounded-2xl border ${badgeColor} transition shadow-xs">
-                                <div class="min-w-0">
+                                <div class="min-w-0 cursor-pointer" role="button" tabindex="0" title="Modifica voto" onclick="openEditGrade('${subject.id}', '${g.id}')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.click(); }">
                                     <div class="text-sm font-bold whitespace-nowrap">${escapeHtml(g.display)}${showNumericValue ? ` <span class="text-xs font-extrabold opacity-85">(${Number.isInteger(g.value) ? g.value : g.value.toFixed(2)})</span>` : ''}</div>
-                                    <div class="text-[11px] font-semibold opacity-75 whitespace-nowrap"><span title="${escapeHtml(g.type)}" aria-label="${escapeHtml(g.type)}">${typeEmoji}</span> ${dateLabel}</div>
+                                    <div class="text-[11px] font-semibold opacity-75 whitespace-nowrap"><span title="${escapeHtml(g.type)}" aria-label="${escapeHtml(g.type)}">${typeEmoji}</span> ${dateLabel} <i class="ph-bold ph-pencil-simple" aria-hidden="true"></i></div>
                                 </div>
                                 <button type="button" onclick="deleteGrade('${subject.id}', '${g.id}')" title="Rimuovi voto" class="shrink-0 opacity-50 group-hover:opacity-100 hover:text-rose-600 transition p-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10">
                                     <i class="ph-bold ph-x text-sm"></i>
@@ -2723,6 +2831,9 @@
             const confirmModal = document.getElementById('confirm-modal');
             safeOn('btn-reset', 'click', () => showModalAnimated(confirmModal));
 
+            safeOn('edit-grade-form', 'submit', saveEditedGrade);
+            safeOn('btn-cancel-edit', 'click', () => hideModalAnimated(document.getElementById('edit-modal')));
+
             safeOn('btn-cancel-reset', 'click', () => hideModalAnimated(confirmModal));
 
             safeOn('btn-confirm-reset', 'click', () => {
@@ -2746,6 +2857,7 @@
 
         window.deleteSubject = deleteSubject;
         window.deleteGrade = deleteGrade;
+        window.openEditGrade = openEditGrade;
         window.updateSubjectTarget = updateSubjectTarget;
         window.startRenameSubject = startRenameSubject;
         window.cancelRenameSubject = cancelRenameSubject;
