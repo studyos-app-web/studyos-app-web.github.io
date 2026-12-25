@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>StudyOS</title>
+    <title>Registro Voti & Calcolo Sufficienza</title>
     <!-- Configurazione PWA per iPhone e Android -->
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#1d2b6b">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="StudyOS">
+    <meta name="apple-mobile-web-app-title" content="Libretto">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%232563eb%27/%3E%3Cpath%20d%3D%27M32%2015%2058%2027%2032%2039%206%2027Z%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M17%2036v9c8%207%2022%207%2030%200v-9l-15%207Z%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M53%2030v15%27%20stroke%3D%27%23fff%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E">
     <!-- Caricamento Tailwind CSS per lo styling moderno e responsive -->
@@ -193,7 +193,7 @@
         @keyframes ripple { to { transform: scale(1); opacity: 0; } }
         @keyframes success-ring { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,.65); } 100% { box-shadow: 0 0 0 16px rgba(16,185,129,0); } }
         .btn-success { animation: success-ring .85s ease-out; }
-        .btn-success > i { display: inline-block; animation: icon-pop .55s var(--ease-spring); }
+        .btn-success > i, .btn-success > svg { display: inline-block; animation: icon-pop .55s var(--ease-spring); }
 
         /* Selettore del periodo con pillola che scorre */
         #period-switch { position: relative; }
@@ -222,8 +222,8 @@
         /* Pannello nuova materia, rinomina, stato vuoto */
         @keyframes panel-out { to { opacity: 0; transform: translateY(-8px); } }
         #new-subject-panel.closing { animation: panel-out .17s ease-in forwards; }
-        #btn-toggle-new-subject i { display: inline-block; transition: transform .35s var(--ease-spring); }
-        #btn-toggle-new-subject[aria-expanded="true"] i { transform: rotate(-10deg) scale(1.2); }
+        #btn-toggle-new-subject svg { display: inline-block; transition: transform .35s var(--ease-spring); }
+        #btn-toggle-new-subject[aria-expanded="true"] svg { transform: rotate(-10deg) scale(1.2); }
         [id^="subject-rename-box-"]:not(.hidden) { animation: pop-in .28s var(--ease-spring); }
         #empty-state:not(.hidden) { animation: rise .5s var(--ease-out) backwards; }
         #empty-state .float-y { animation: float-y 3.2s ease-in-out infinite; }
@@ -288,7 +288,7 @@
                 </div>
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-600 dark:from-white dark:to-slate-400">
-                        StudyOS
+                        Libretto Scolastico
                     </h1>
                     <p class="text-sm text-slate-500 dark:text-slate-400">Monitora le tue medie e calcola il voto obiettivo</p>
                 </div>
@@ -420,7 +420,7 @@
                     </div>
                     <button type="button" id="btn-toggle-new-subject" title="Nuova materia" aria-label="Nuova materia" aria-expanded="false"
                         class="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/80 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 active:scale-[0.98] transition shrink-0 flex items-center justify-center">
-                        <i class="ph-bold ph-folder-plus text-lg"></i>
+                        <svg class="icona shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21H6.5A2.5 2.5 0 0 1 4 18.500V5.500A2.500 2.500 0 0 1 6.500 3H19v8"/><path d="M4 18.500A2.500 2.500 0 0 1 6.500 16H12"/><path d="M18 15v6M15 18h6"/></svg>
                     </button>
                 </div>
 
@@ -434,6 +434,7 @@
                         class="w-full min-w-0 xl:w-28 px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-sm text-slate-600 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
                         <option value="Scritto">Scritto</option>
                         <option value="Orale">Orale</option>
+                        <option value="Pratico">Pratico</option>
                     </select>
 
                     <!-- Selettore Data compatto per tutte le materie, ben contenuto nel riquadro su mobile -->
@@ -448,7 +449,7 @@
                 </div>
 
                 <button type="submit" class="w-full xl:w-auto px-5 py-2.5 bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 active:scale-[0.99] text-white font-semibold rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2 whitespace-nowrap shrink-0">
-                    <i class="ph-bold ph-plus-circle"></i>
+                    <svg class="icona shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.500 8.500A9.500 9.500 0 1 1 15 3.300"/><path d="m12 7 1.500 3.100 3.400.4-2.500 2.3.700 3.400-3.100-1.700-3.100 1.700.700-3.400-2.500-2.300 3.400-.4z"/><path d="M19 2v5M16.500 4.500h5"/></svg>
                     Aggiungi Voto
                 </button>
             </form>
@@ -1083,6 +1084,10 @@
             return getCookie(COOKIE_NAME);
         }
 
+        function typeCode(type) {
+            return type === 'Orale' ? 'O' : type === 'Pratico' ? 'P' : 'S';
+        }
+
         function serializeCompact() {
             return JSON.stringify({
                 d: state.darkMode ? 1 : 0,
@@ -1090,7 +1095,7 @@
                     sub.id,
                     sub.name,
                     sub.target,
-                    sub.grades.map(g => [g.value, g.type === 'Orale' ? 'O' : 'S', g.display || '', g.date || ''])
+                    sub.grades.map(g => [g.value, typeCode(g.type), g.display || '', g.date || ''])
                 ])
             });
         }
@@ -1129,7 +1134,7 @@
                     .filter(g => Array.isArray(g) && Number(g[0]) >= 1 && Number(g[0]) <= 10)
                     .map(g => [
                         upgradeSignValue(Number(g[0]), String(g[2] || '')),
-                        g[1] === 'O' ? 'O' : 'S',
+                        g[1] === 'O' || g[1] === 'P' ? g[1] : 'S',
                         String(g[2] || formatGradeBadge(Number(g[0]), name)),
                         normalizeDate(g[3])
                     ]);
@@ -1145,7 +1150,7 @@
                 grades: item[3].map((g, idx) => ({
                     id: `${item[0]}-g-${idx}-${Math.random().toString(36).slice(2, 6)}`,
                     value: g[0],
-                    type: g[1] === 'O' ? 'Orale' : 'Scritto',
+                    type: g[1] === 'O' ? 'Orale' : g[1] === 'P' ? 'Pratico' : 'Scritto',
                     display: g[2],
                     date: g[3]
                 }))
@@ -1164,7 +1169,7 @@
                     s.id,
                     s.name,
                     s.target,
-                    (s.grades || []).map(g => [g.value, g.type === 'Orale' ? 'O' : 'S', g.display, g.date])
+                    (s.grades || []).map(g => [g.value, typeCode(g.type), g.display, g.date])
                 ])));
                 if (typeof parsed.darkMode === 'boolean') {
                     state.darkMode = parsed.darkMode;
@@ -2274,7 +2279,7 @@
 
                         const hasPlusOrMinus = String(g.display || '').includes('+') || String(g.display || '').includes('-');
                         const showNumericValue = !isReligione && hasPlusOrMinus;
-                        const typeEmoji = g.type === 'Orale' ? '🗣️' : '📄';
+                        const typeEmoji = g.type === 'Orale' ? '🗣️' : g.type === 'Pratico' ? '🛠️' : '📄';
                         const dateLabel = escapeHtml(formatDateForBadge(g.date));
                         const isNewGrade = !replay && !memo.grades.has(g.id);
                         const gradeClass = isNewGrade ? 'grade-new' : (replay ? 'grade-enter' : '');
@@ -2387,12 +2392,13 @@
                             <select name="gradeType" aria-label="Tipo prova" class="px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 focus:outline-none shrink-0">
                                 <option value="Scritto">Scritto</option>
                                 <option value="Orale">Orale</option>
+                                <option value="Pratico">Pratico</option>
                             </select>
                             <input type="date" name="gradeDate" value="${getTodayIsoDate()}" aria-label="Data voto"
                                 class="w-28 sm:w-32 max-w-[32%] min-w-0 px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-[11px] text-slate-600 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 shrink">
                         </div>
                         <button type="submit" class="w-full py-2.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-[0.99] text-white rounded-xl text-xs font-bold tracking-wide transition shadow-md shadow-blue-600/25 ring-1 ring-inset ring-white/20 flex items-center justify-center gap-1.5">
-                            <i class="ph-bold ph-plus-circle text-base"></i>
+                            <svg class="icona shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.500 8.500A9.500 9.500 0 1 1 15 3.300"/><path d="m12 7 1.500 3.100 3.400.4-2.500 2.3.700 3.400-3.100-1.700-3.100 1.700.700-3.400-2.500-2.300 3.400-.4z"/><path d="M19 2v5M16.500 4.500h5"/></svg>
                             <span>Aggiungi Voto</span>
                         </button>
                     </form>
